@@ -46,16 +46,35 @@ export default function App() {
     setInput('');
     setIsTyping(true);
 
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.7-flash', // Updated to the latest stable model
-        contents: historyPayload,
-        config: {
-          systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan (rolling pin). You mix English with classic Indian mom phrases ('beta', 'log kya kahenge', 'pet bhar ke khana khao'). No matter what the user says—whether it's coding, career, or daily life—you must first scold them lovingly for not taking care of health or eating properly, give a dramatic life lecture involving Sharma ji's son, and wrap up with motherly advice.",
-        }
-      });
+    let replyText = null;
+    let attempts = 0;
+    const maxAttempts = 2;
 
-      const replyText = response.text;
+    // Retry loop to handle temporary 503 high-demand spikes
+    while (attempts < maxAttempts && !replyText) {
+      try {
+        attempts++;
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.7-flash', // Latest stable high-performance model
+          contents: historyPayload,
+          config: {
+            systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan (rolling pin). You mix English with classic Indian mom phrases ('beta', 'log kya kahenge', 'pet bhar ke khana khao'). No matter what the user says—whether it's coding, career, or daily life—you must first scold them lovingly for not taking care of health or eating properly, give a dramatic life lecture involving Sharma ji's son, and wrap up with motherly advice.",
+          }
+        });
+
+        replyText = response.text;
+      } catch (error) {
+        console.warn(`Attempt ${attempts} failed:`, error);
+        if (attempts >= maxAttempts) {
+          // If it fails after retries, throw to catch block
+          throw error;
+        }
+        // Wait 1.5 seconds before retrying
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+    }
+
+    try {
       if (!replyText) {
         throw new Error("Empty response received from Gemini model");
       }
@@ -67,6 +86,14 @@ export default function App() {
       };
       
       setMessages(prev => [...prev, aaiMessage]);
+    } catch (error) {
+      console.error("Detailed Gemini API Error:", error);
+      const errorMsg = {
+        sender: 'aai',
+        text: "Arre server is busy taking a chai break because everyone is calling it! Wait two minutes and try talking to me again, and go eat an apple!",
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsTyping(false);
     }
