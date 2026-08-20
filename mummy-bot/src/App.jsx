@@ -67,14 +67,6 @@ export default function App() {
       };
       
       setMessages(prev => [...prev, aaiMessage]);
-    } catch (error) {
-      console.error("Detailed Gemini API Error:", error);
-      const errorMsg = {
-        sender: 'aai',
-        text: `Arre yaar! (Error: ${error.message || "Unknown error"}). Even code is failing because you didn't eat your green vegetables!`,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      };
-      setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsTyping(false);
     }
