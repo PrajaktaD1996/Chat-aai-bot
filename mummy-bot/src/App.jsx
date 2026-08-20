@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, RotateCcw } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
 
-// Initialize the Google Gen AI client using Vite's env variable
 const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY });
 
 export default function App() {
@@ -29,39 +28,50 @@ export default function App() {
     e.preventDefault();
     if (!input.trim()) return;
 
+    const userText = input;
     const userMessage = { 
       sender: 'user', 
-      text: input, 
+      text: userText, 
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
     };
     
+    const historyPayload = messages.map(msg => ({
+      role: msg.sender === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.text }]
+    }));
+
+    historyPayload.push({ role: 'user', parts: [{ text: userText }] });
+
     setMessages(prev => [...prev, userMessage]);
-    const currentInput = input;
     setInput('');
     setIsTyping(true);
 
     try {
-      // Call Gemini API with the strict Mummy system instruction
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: currentInput,
+        model: 'gemini-3.7-flash', // Updated to the latest stable model
+        contents: historyPayload,
         config: {
           systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan (rolling pin). You mix English with classic Indian mom phrases ('beta', 'log kya kahenge', 'pet bhar ke khana khao'). No matter what the user says—whether it's coding, career, or daily life—you must first scold them lovingly for not taking care of health or eating properly, give a dramatic life lecture involving Sharma ji's son, and wrap up with motherly advice.",
         }
       });
 
+      const replyText = response.text;
+      if (!replyText) {
+        throw new Error("Empty response received from Gemini model");
+      }
+
       const aaiMessage = {
         sender: 'aai',
-        text: response.text || "Arre, now even the computer is not responding to you properly because you skipped breakfast!",
+        text: replyText,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       
       setMessages(prev => [...prev, aaiMessage]);
     } catch (error) {
-      console.error("Gemini API Error:", error);
+      console.error("Detailed Gemini API Error:", error);
       const errorMsg = {
         sender: 'aai',
-        text: "See? Network went down because you stay up all night scrolling reels. Go fix your internet connection and drink water!",
+        text: `Arre yaar! (Error: ${error.message || "Unknown error"}). Even code is failing because you didn't eat your green vegetables!`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -87,8 +97,8 @@ export default function App() {
           </div>
         </div>
         <button 
-          onClick={() => setMessages([{ sender: 'aai', text: "Resetting chat won't fill your stomach, beta! Have you eaten anything?", time: "Just now" }])}
-          className="p-2 hover:bg-orange-700 rounded-full transition"
+          onClick={() => window.location.reload()}
+          className="p-2 hover:bg-orange-700 rounded-full transition cursor-pointer"
           title="Reset Conversation"
         >
           <RotateCcw size={20} />
