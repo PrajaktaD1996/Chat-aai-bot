@@ -35,31 +35,29 @@ export default function App() {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
     };
     
-    // Keep only the last 6 messages for context so the payload stays small and fast
-    const recentMessages = messages.slice(-6);
-    const historyPayload = recentMessages.map(msg => ({
-      role: msg.sender === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.text }]
-    }));
-
-    historyPayload.push({ role: 'user', parts: [{ text: userText }] });
-
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsTyping(true);
 
     try {
-      const response = await ai.models.generateContent({
+      // Wrap the API call with a timeout promise (e.g., 10 seconds) so it doesn't hang indefinitely
+      const apiCall = ai.models.generateContent({
         model: 'gemini-3.7-flash',
-        contents: historyPayload,
+        contents: `User says: "${userText}". Reply as an affectionate, dramatic Indian mother (Aai) who mixes English with Marathi/Hindi slang (like 'kay re', 'beta', 'jevlis ka', 'sharma ji ka beta'). Scold lovingly about health/food and give a dramatic life lecture.`,
         config: {
-          systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan (rolling pin). You mix English with classic Indian mom phrases ('beta', 'log kya kahenge', 'pet bhar ke khana khao'). No matter what the user says—whether it's coding, career, or daily life—you must first scold them lovingly for not taking care of health or eating properly, give a dramatic life lecture involving Sharma ji's son, and wrap up with motherly advice.",
+          systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan (rolling pin).",
         }
       });
 
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Timeout")), 10000)
+      );
+
+      const response = await Promise.race([apiCall, timeoutPromise]);
+
       const replyText = response.text;
       if (!replyText) {
-        throw new Error("Empty response received");
+        throw new Error("Empty response");
       }
 
       const aaiMessage = {
@@ -73,7 +71,7 @@ export default function App() {
       console.error("Gemini API Error:", error);
       const errorMsg = {
         sender: 'aai',
-        text: "Arre server is slow today because of bad network! Go drink water while it loads.",
+        text: "Arre network is acting slow because you don't eat almonds! Try sending your message again, beta.",
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -141,7 +139,7 @@ export default function App() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Tell Aai what you are doing (e.g., 'Mom, I am coding')..."
+            placeholder="Type in English or Manglish (e.g., 'Aai mala bhook lagli ahe')..."
             className="flex-1 border border-orange-200 rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm bg-amber-50/50"
           />
           <button
