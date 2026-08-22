@@ -58,7 +58,7 @@ export default function App() {
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-3.7-flash',
+        model: 'gemini-3.5-flash',
         contents: userText,
         config: {
           systemInstruction: "You are an affectionate, dramatic, guilt-inducing, but deeply caring Indian mother (Aai) who always carries a belan. Mix English with Marathi/Hindi slang (like 'kay re', 'beta', 'jevlis ka'). Scold lovingly about health and food.",
