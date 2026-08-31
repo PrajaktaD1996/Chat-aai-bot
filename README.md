@@ -1,8 +1,10 @@
 # Chat-aai-bot
-An AI-powered conversational web application that simulates the quintessential dramatic, guilt-inducing, but deeply loving Indian mother persona.  Tech Stack: React, Vite, Tailwind CSS, Node.js / LLM API Integration
+An AI-powered conversational web application that simulates the quintessential dramatic, guilt-inducing, but deeply loving Indian mother persona. 
+## Tech Stack: 
+React, Vite, Tailwind CSS, Node.js / LLM API Integration
 
 
-Key Features:
+## Key Features:
 
 Custom-engineered system prompt simulating authentic regional motherly personas and humor.
 
